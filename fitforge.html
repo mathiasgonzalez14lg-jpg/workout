@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FitForge — Din Fitness Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0b;
+    --bg2: #111113;
+    --bg3: #18181b;
+    --bg4: #1f1f23;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f4f4f5;
+    --text2: #a1a1aa;
+    --text3: #71717a;
+    --accent: #22d3ee;
+    --accent2: #06b6d4;
+    --green: #4ade80;
+    --red: #f87171;
+    --amber: #fbbf24;
+    --purple: #a78bfa;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --radius-lg: 16px;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
+
+  .app { display: flex; height: 100vh; }
+
+  .sidebar { width: 64px; background: var(--bg2); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; padding: 16px 0; gap: 4px; position: fixed; left: 0; top: 0; bottom: 0; z-index: 100; }
+  .logo { width: 36px; height: 36px; background: var(--accent); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; color: #000; margin-bottom: 16px; flex-shrink: 0; }
+  .nav-btn { width: 44px; height: 44px; border-radius: var(--radius-sm); background: transparent; border: none; color: var(--text3); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 20px; transition: all 0.15s; position: relative; }
+  .nav-btn:hover { background: var(--bg3); color: var(--text2); }
+  .nav-btn.active { background: rgba(34,211,238,0.12); color: var(--accent); }
+  .nav-btn .tooltip { position: absolute; left: 54px; background: var(--bg4); color: var(--text); font-size: 12px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; opacity: 0; pointer-events: none; border: 1px solid var(--border2); transition: opacity 0.15s; z-index: 999; }
+  .nav-btn:hover .tooltip { opacity: 1; }
+
+  .main { flex: 1; margin-left: 64px; overflow-y: auto; height: 100vh; background: var(--bg); }
+  .view { display: none; padding: 24px; max-width: 900px; }
+  .view.active { display: block; }
+
+  .view-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .view-title { font-size: 22px; font-weight: 600; }
+  .view-sub { font-size: 14px; color: var(--text3); margin-top: 2px; }
+
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .card-sm { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px 16px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; }
+
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s; border: none; }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+  .btn-ghost { background: var(--bg3); color: var(--text2); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--bg4); color: var(--text); }
+  .btn-icon { width: 36px; height: 36px; padding: 0; border-radius: var(--radius-sm); background: var(--bg3); border: 1px solid var(--border); color: var(--text2); font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .btn-icon:hover { background: var(--bg4); color: var(--text); }
+  .btn-icon.lg { width: 44px; height: 44px; font-size: 20px; }
+
+  .progress-track { height: 6px; background: var(--bg4); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width 0.4s ease; }
+  .progress-fill.green { background: var(--green); }
+  .progress-fill.amber { background: var(--amber); }
+  .progress-fill.red { background: var(--red); }
+
+  .stat-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; }
+  .stat-val { font-size: 28px; font-weight: 600; line-height: 1.1; margin-top: 4px; }
+  .stat-sub { font-size: 13px; color: var(--text3); margin-top: 4px; }
+
+  .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 500; }
+  .badge-cyan { background: rgba(34,211,238,0.12); color: var(--accent); }
+  .badge-green { background: rgba(74,222,128,0.12); color: var(--green); }
+  .badge-amber { background: rgba(251,191,36,0.12); color: var(--amber); }
+  .badge-red { background: rgba(248,113,113,0.12); color: var(--red); }
+  .badge-purple { background: rgba(167,139,250,0.12); color: var(--purple); }
+
+  .ex-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .ex-row:last-child { border-bottom: none; }
+  .ex-name { font-weight: 500; font-size: 15px; }
+  .ex-meta { font-size: 13px; color: var(--text3); margin-top: 2px; }
+
+  .set-row { display: grid; grid-template-columns: 32px 80px 80px 80px auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .set-row:last-child { border-bottom: none; }
+  .set-num { color: var(--text3); font-size: 13px; }
+  .set-input { background: var(--bg4); border: 1px solid var(--border2); border-radius: 6px; padding: 6px 10px; color: var(--text); font-family: 'DM Mono', monospace; font-size: 14px; text-align: center; width: 100%; }
+  .set-input:focus { outline: none; border-color: var(--accent); }
+  .check-btn { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--border2); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text3); font-size: 14px; transition: all 0.15s; }
+  .check-btn.done { background: var(--green); border-color: var(--green); color: #000; }
+
+  .meal-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .meal-row:last-child { border-bottom: none; }
+  .meal-name { font-weight: 500; font-size: 14px; }
+  .meal-kcal { font-family: 'DM Mono', monospace; font-size: 14px; color: var(--accent); }
+
+  .kcal-ring-wrap { display: flex; align-items: center; gap: 24px; }
+  .ring-svg { width: 100px; height: 100px; flex-shrink: 0; }
+
+  .bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 80px; }
+  .bar { flex: 1; border-radius: 4px 4px 0 0; background: var(--bg4); transition: all 0.3s ease; min-height: 4px; }
+  .bar.filled { background: var(--accent); opacity: 0.7; }
+  .bar.today { background: var(--accent); opacity: 1; }
+
+  .fatigue-indicator { width: 14px; height: 14px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .fatigue-green { background: var(--green); box-shadow: 0 0 8px rgba(74,222,128,0.5); }
+  .fatigue-amber { background: var(--amber); box-shadow: 0 0 8px rgba(251,191,36,0.5); }
+  .fatigue-red { background: var(--red); box-shadow: 0 0 8px rgba(248,113,113,0.5); }
+
+  .week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+  .day-cell { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 8px; text-align: center; cursor: pointer; transition: all 0.15s; min-height: 80px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .day-cell:hover { border-color: var(--border2); }
+  .day-cell.has-workout { border-color: rgba(34,211,238,0.3); }
+  .day-cell.today-cell { border-color: var(--accent); }
+  .day-label { font-size: 11px; color: var(--text3); font-weight: 500; }
+  .day-num { font-size: 15px; font-weight: 600; }
+  .day-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+  .day-dot.run { background: var(--green); }
+  .day-dot.rest { background: var(--bg4); }
+
+  .quick-panel { position: fixed; bottom: 0; left: 64px; right: 0; background: var(--bg2); border-top: 1px solid var(--border2); padding: 16px 24px 20px; transform: translateY(100%); transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); z-index: 200; }
+  .quick-panel.open { transform: translateY(0); }
+
+  .chat-wrap { display: flex; flex-direction: column; gap: 12px; }
+  .chat-msg { display: flex; gap: 10px; align-items: flex-start; }
+  .chat-msg.user { flex-direction: row-reverse; }
+  .chat-avatar { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; flex-shrink: 0; }
+  .chat-avatar.ai { background: rgba(34,211,238,0.15); color: var(--accent); }
+  .chat-avatar.you { background: rgba(167,139,250,0.15); color: var(--purple); }
+  .chat-bubble { max-width: 80%; padding: 10px 14px; border-radius: 12px; font-size: 14px; line-height: 1.5; background: var(--bg3); color: var(--text); }
+  .chat-msg.user .chat-bubble { background: rgba(34,211,238,0.1); }
+
+  .input { background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--radius-sm); padding: 10px 14px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; width: 100%; }
+  .input:focus { outline: none; border-color: var(--accent); }
+
+  .streak-dot { width: 16px; height: 16px; border-radius: 4px; background: var(--bg4); }
+  .streak-dot.done { background: var(--green); }
+
+  .pr-badge { background: rgba(251,191,36,0.12); color: var(--amber); border: 1px solid rgba(251,191,36,0.25); border-radius: 99px; padding: 2px 8px; font-size: 11px; font-weight: 600; }
+
+  .quick-grid { display: flex; gap: 8px; flex-wrap: wrap; }
+  .quick-chip { background: var(--bg4); border: 1px solid var(--border2); border-radius: 99px; padding: 6px 14px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--text2); transition: all 0.15s; white-space: nowrap; }
+  .quick-chip:hover { background: rgba(34,211,238,0.1); border-color: rgba(34,211,238,0.3); color: var(--accent); }
+  .quick-chip.active { background: rgba(34,211,238,0.15); border-color: var(--accent); color: var(--accent); }
+
+  .spinner { width: 16px; height: 16px; border: 2px solid rgba(34,211,238,0.2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.6s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 99px; }
+
+  .flex { display: flex; }
+  .items-center { align-items: center; }
+  .justify-between { justify-content: space-between; }
+  .gap-8 { gap: 8px; }
+  .gap-12 { gap: 12px; }
+  .gap-16 { gap: 16px; }
+  .gap-20 { gap: 20px; }
+  .mt-8 { margin-top: 8px; }
+  .mt-12 { margin-top: 12px; }
+  .mt-16 { margin-top: 16px; }
+  .mt-20 { margin-top: 20px; }
+  .mt-24 { margin-top: 24px; }
+  .mb-12 { margin-bottom: 12px; }
+  .mb-16 { margin-bottom: 16px; }
+  .text-sm { font-size: 13px; }
+  .text-xs { font-size: 11px; }
+  .muted { color: var(--text3); }
+  .green { color: var(--green); }
+  .amber { color: var(--amber); }
+  .red { color: var(--red); }
+  .accent { color: var(--accent); }
+  .mono { font-family: 'DM Mono', monospace; }
+  .fw-500 { font-weight: 500; }
+  .fw-600 { font-weight: 600; }
+  .section-title { font-size: 13px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
+
+  @keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+  .fade-up { animation: fadeUp 0.3s ease; }
+
+  .toggle-row { display: flex; background: var(--bg3); border-radius: var(--radius-sm); padding: 3px; gap: 2px; }
+  .toggle-opt { flex: 1; padding: 6px 12px; text-align: center; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--text3); transition: all 0.15s; }
+  .toggle-opt.active { background: var(--bg2); color: var(--text); }
+
+  .ai-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; margin-right: 6px; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+</style>
+</head>
+<body>
+<div class="app">
+
+<nav class="sidebar">
+  <div class="logo">F</div>
+  <button class="nav-btn active" onclick="showView('dashboard')" id="nav-dashboard">⊞<span class="tooltip">Dashboard</span></button>
+  <button class="nav-btn" onclick="showView('workout')" id="nav-workout">◎<span class="tooltip">Træning</span></button>
+  <button class="nav-btn" onclick="showView('calories')" id="nav-calories">◈<span class="tooltip">Kalorier</span></button>
+  <button class="nav-btn" onclick="showView('programs')" id="nav-programs">▤<span class="tooltip">Programmer</span></button>
+  <button class="nav-btn" onclick="showView('planner')" id="nav-planner">▦<span class="tooltip">Ugeplan</span></button>
+  <button class="nav-btn" onclick="showView('stats')" id="nav-stats">↗<span class="tooltip">Statistik</span></button>
+  <div style="flex:1"></div>
+  <button class="nav-btn" onclick="showView('ai')" id="nav-ai">✦<span class="tooltip">AI Coach</span></button>
+</nav>
+
+<main class="main">
+
+<!-- DASHBOARD -->
+<div class="view active" id="view-dashboard">
+  <div class="view-header">
+    <div>
+      <div class="view-title">God morgen, Mikkel 👋</div>
+      <div class="view-sub">Torsdag, 30. april 2026</div>
+    </div>
+    <div class="flex gap-8">
+      <div class="flex items-center gap-8 card-sm" style="padding:8px 14px;">
+        <span class="fatigue-indicator fatigue-green"></span>
+        <span style="font-size:13px;color:var(--text2);">Fatigue: <strong>Klar</strong></span>
+      </div>
+      <button class="btn btn-primary" onclick="toggleQuickLog()">⚡ Quick Log</button>
+    </div>
+  </div>
+  <div class="grid-4 mb-16">
+    <div class="card"><div class="stat-label">Kalorier i dag</div><div class="stat-val accent">1.847</div><div class="stat-sub">/ 2.400 kcal</div><div class="progress-track mt-8"><div class="progress-fill" style="width:77%"></div></div></div>
+    <div class="card"><div class="stat-label">Ugevolume</div><div class="stat-val green">14.200</div><div class="stat-sub">kg · +8% vs. forrige</div></div>
+    <div class="card"><div class="stat-label">Streak</div><div class="stat-val" style="color:var(--amber)">12</div><div class="stat-sub">dage i træk 🔥</div></div>
+    <div class="card"><div class="stat-label">Kropsvægt</div><div class="stat-val">83,2</div><div class="stat-sub">kg · −0,8 denne uge</div></div>
+  </div>
+  <div class="grid-2 mb-16">
+    <div class="card">
+      <div class="section-title">Kalorier</div>
+      <div class="kcal-ring-wrap">
+        <svg class="ring-svg" viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="40" fill="none" stroke="var(--bg4)" stroke-width="8"/>
+          <circle cx="50" cy="50" r="40" fill="none" stroke="var(--accent)" stroke-width="8" stroke-dasharray="251.2" stroke-dashoffset="57.8" stroke-linecap="round" transform="rotate(-90 50 50)"/>
+          <text x="50" y="46" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="600">1.847</text>
+          <text x="50" y="60" text-anchor="middle" fill="var(--text3)" font-size="9">/ 2.400</text>
+        </svg>
+        <div style="flex:1">
+          <div class="flex justify-between text-sm mb-12"><span class="muted">Protein</span><span class="fw-500 green">148g</span></div>
+          <div class="flex justify-between text-sm mb-12"><span class="muted">Kulhydrat</span><span class="fw-500">210g</span></div>
+          <div class="flex justify-between text-sm mb-12"><span class="muted">Fedt</span><span class="fw-500">62g</span></div>
+          <div class="flex justify-between text-sm"><span class="muted">Tilbage</span><span class="fw-500 accent">553 kcal</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">Seneste træning — i går</div>
+      <div style="font-size:16px;font-weight:600;margin-bottom:8px;">Push A — Bænkpres focus</div>
+      <div class="text-sm muted mb-12">52 min · 8.400 kg total volumen</div>
+      <div class="ex-row"><div><div class="ex-name">Bænkpres</div><div class="ex-meta">5×5 · 90 kg</div></div><div class="flex items-center gap-8"><span class="pr-badge">PR</span><span class="badge badge-green">+2.5kg</span></div></div>
+      <div class="ex-row"><div><div class="ex-name">Overhead Press</div><div class="ex-meta">4×8 · 60 kg</div></div><div><span class="badge badge-cyan">= forrige</span></div></div>
+      <div class="ex-row"><div><div class="ex-name">Tricep Pushdown</div><div class="ex-meta">3×12 · 40 kg</div></div><div><span class="badge badge-green">+1 rep</span></div></div>
+    </div>
+  </div>
+  <div class="grid-2 mb-16">
+    <div class="card">
+      <div class="section-title">Ugevolume — seneste 7 dage</div>
+      <div class="bar-chart" id="vol-chart"></div>
+      <div id="vol-labels" style="display:flex;gap:6px;margin-top:6px"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">Fatigue score</div>
+      <div class="flex items-center gap-16 mb-16">
+        <div><div style="font-size:42px;font-weight:700;line-height:1;color:var(--green)">34</div><div style="font-size:13px;color:var(--text3);margin-top:4px;">af 100 · Klar</div></div>
+        <div style="flex:1">
+          <div class="flex justify-between text-sm mb-8"><span class="muted">Styrke (uge)</span><span class="green">Lav</span></div>
+          <div class="progress-track mb-12"><div class="progress-fill green" style="width:35%"></div></div>
+          <div class="flex justify-between text-sm mb-8"><span class="muted">Cardio (uge)</span><span class="amber">Moderat</span></div>
+          <div class="progress-track"><div class="progress-fill amber" style="width:52%"></div></div>
+        </div>
+      </div>
+      <div class="card-sm" style="background:rgba(74,222,128,0.06);border-color:rgba(74,222,128,0.2)">
+        <div class="flex items-center gap-8"><span style="font-size:16px">✦</span><span class="text-sm">Du er klar til hård træning i dag. Squat volumen kan øges.</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="section-title">Daglige mål — i dag</div>
+    <div class="grid-4">
+      <div class="card-sm" style="text-align:center"><div style="font-size:22px;margin-bottom:4px;">💪</div><div class="text-sm fw-500">Træning</div><div class="text-xs muted mt-8">Planlagt 18:00</div></div>
+      <div class="card-sm" style="text-align:center;border-color:rgba(74,222,128,0.3);background:rgba(74,222,128,0.05)"><div style="font-size:22px;margin-bottom:4px;">🥗</div><div class="text-sm fw-500 green">Kalorier</div><div class="text-xs muted mt-8">77% ✓</div></div>
+      <div class="card-sm" style="text-align:center;border-color:rgba(74,222,128,0.3);background:rgba(74,222,128,0.05)"><div style="font-size:22px;margin-bottom:4px;">💧</div><div class="text-sm fw-500 green">Vand</div><div class="text-xs muted mt-8">2,1L / 3L ✓</div></div>
+      <div class="card-sm" style="text-align:center"><div style="font-size:22px;margin-bottom:4px;">😴</div><div class="text-sm fw-500">Søvn</div><div class="text-xs muted mt-8">7,5 timer</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- WORKOUT -->
+<div class="view" id="view-workout">
+  <div class="view-header">
+    <div><div class="view-title">Træning</div><div class="view-sub">Pull B — Ryg & Biceps</div></div>
+    <div class="flex gap-8">
+      <button class="btn btn-ghost" onclick="addExercise()">+ Øvelse</button>
+      <button class="btn btn-primary" onclick="finishWorkout()">Afslut</button>
+    </div>
+  </div>
+  <div class="card mb-16" style="display:flex;align-items:center;justify-content:space-between">
+    <div class="flex items-center gap-16">
+      <div style="font-family:'DM Mono',monospace;font-size:28px;font-weight:500;color:var(--accent)" id="timer">00:00:00</div>
+      <div><div class="text-sm muted">Total volumen</div><div class="fw-500 mono" id="total-vol">0 kg</div></div>
+    </div>
+    <div class="flex gap-8">
+      <button class="btn btn-ghost" onclick="prevExercise()">← Forrige</button>
+      <button class="btn btn-ghost" onclick="nextExercise()">Næste →</button>
+    </div>
+  </div>
+  <div class="card mb-12" id="ex-card">
+    <div class="flex justify-between items-center mb-16">
+      <div><div style="font-size:18px;font-weight:600" id="ex-title">Dødløft</div><div class="text-sm muted">Sidste gang: 4×5 · 140 kg</div></div>
+      <div class="flex gap-8"><span class="badge badge-purple">Ryg</span><span class="pr-badge">All-time: 160kg</span></div>
+    </div>
+    <div class="flex gap-8 mb-16">
+      <button class="btn btn-ghost" onclick="adjustWeight(-2.5)">−2.5 kg</button>
+      <button class="btn btn-ghost" onclick="adjustWeight(2.5)">+2.5 kg</button>
+      <button class="btn btn-ghost" onclick="adjustWeight(5)">+5 kg</button>
+      <button class="btn btn-ghost" onclick="adjustReps(-1)">−1 rep</button>
+      <button class="btn btn-ghost" onclick="adjustReps(1)">+1 rep</button>
+    </div>
+    <div class="set-row" style="color:var(--text3);font-size:12px;text-transform:uppercase;letter-spacing:0.05em">
+      <span>#</span><span style="text-align:center">Vægt (kg)</span><span style="text-align:center">Reps</span><span style="text-align:center">RPE</span><span></span>
+    </div>
+    <div id="sets-container"></div>
+    <button class="btn btn-ghost mt-12" onclick="addSet()" style="width:100%">+ Tilføj sæt</button>
+  </div>
+  <div class="card-sm mb-16" style="display:flex;align-items:center;justify-content:space-between">
+    <div class="flex items-center gap-8"><span style="font-size:16px">↺</span><span class="text-sm">Gentag sidste workout (Pull B, 12. apr)</span></div>
+    <button class="btn btn-ghost" style="font-size:13px;padding:6px 12px" onclick="qlLog('Forrige Pull B loaded')">Anvend</button>
+  </div>
+  <div class="card">
+    <div class="flex justify-between items-center">
+      <div><div class="section-title">Hviletimer</div><div style="font-family:'DM Mono';font-size:24px;font-weight:500" id="rest-timer">2:30</div></div>
+      <div class="flex gap-8">
+        <button class="btn btn-ghost" onclick="setRest(90)">1:30</button>
+        <button class="btn btn-ghost" onclick="setRest(150)">2:30</button>
+        <button class="btn btn-ghost" onclick="setRest(180)">3:00</button>
+        <button class="btn-icon" onclick="startRest()">▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CALORIES -->
+<div class="view" id="view-calories">
+  <div class="view-header">
+    <div><div class="view-title">Kalorier</div><div class="view-sub">Torsdag, 30. april</div></div>
+    <button class="btn btn-primary" onclick="openCalorieLog()">+ Log måltid</button>
+  </div>
+  <div class="grid-4 mb-16">
+    <div class="card" style="background:rgba(34,211,238,0.05);border-color:rgba(34,211,238,0.2)"><div class="stat-label">Spist</div><div class="stat-val accent">1.847</div><div class="stat-sub">kcal</div></div>
+    <div class="card"><div class="stat-label">Mål</div><div class="stat-val">2.400</div><div class="stat-sub">kcal</div></div>
+    <div class="card"><div class="stat-label">Brændt</div><div class="stat-val green">420</div><div class="stat-sub">kcal træning</div></div>
+    <div class="card" style="background:rgba(74,222,128,0.05);border-color:rgba(74,222,128,0.2)"><div class="stat-label">Tilbage</div><div class="stat-val green">973</div><div class="stat-sub">kcal netto</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card mb-12">
+      <div class="flex justify-between items-center mb-12"><div class="section-title" style="margin:0">Morgenmad</div><div class="flex items-center gap-8"><span class="mono text-sm accent">620 kcal</span><button class="btn-icon" onclick="quickAddMeal('morgenmad')" style="width:28px;height:28px;font-size:16px">+</button></div></div>
+      <div class="meal-row"><div><div class="meal-name">Havregrød med bær</div><div class="text-xs muted">P: 12g · K: 58g · F: 8g</div></div><div class="meal-kcal">380 kcal</div></div>
+      <div class="meal-row"><div><div class="meal-name">Proteinshake (Whey)</div><div class="text-xs muted">P: 25g · K: 5g · F: 2g</div></div><div class="meal-kcal">142 kcal</div></div>
+      <div class="meal-row"><div><div class="meal-name">Banan</div><div class="text-xs muted">P: 1g · K: 23g · F: 0g</div></div><div class="meal-kcal">98 kcal</div></div>
+    </div>
+    <div class="card mb-12">
+      <div class="flex justify-between items-center mb-12"><div class="section-title" style="margin:0">Frokost</div><div class="flex items-center gap-8"><span class="mono text-sm accent">754 kcal</span><button class="btn-icon" onclick="quickAddMeal('frokost')" style="width:28px;height:28px;font-size:16px">+</button></div></div>
+      <div class="meal-row"><div><div class="meal-name">Kyllingesalat m. ris</div><div class="text-xs muted">P: 48g · K: 72g · F: 12g</div></div><div class="meal-kcal">590 kcal</div></div>
+      <div class="meal-row"><div><div class="meal-name">Æble</div><div class="text-xs muted">P: 0g · K: 19g · F: 0g</div></div><div class="meal-kcal">82 kcal</div></div>
+      <div class="meal-row"><div><div class="meal-name">Proteinbar (Quest)</div><div class="text-xs muted">P: 21g · K: 26g · F: 7g</div></div><div class="meal-kcal">190 kcal</div></div>
+    </div>
+    <div class="card mb-12">
+      <div class="flex justify-between items-center mb-12"><div class="section-title" style="margin:0">Aftensmad</div><div class="flex items-center gap-8"><span class="mono text-sm muted">0 kcal</span><button class="btn-icon" onclick="quickAddMeal('aftensmad')" style="width:28px;height:28px;font-size:16px">+</button></div></div>
+      <div class="text-sm muted" style="text-align:center;padding:16px 0">Intet logget endnu</div>
+    </div>
+    <div class="card mb-12">
+      <div class="flex justify-between items-center mb-12"><div class="section-title" style="margin:0">Snacks</div><div class="flex items-center gap-8"><span class="mono text-sm accent">473 kcal</span><button class="btn-icon" onclick="quickAddMeal('snacks')" style="width:28px;height:28px;font-size:16px">+</button></div></div>
+      <div class="meal-row"><div><div class="meal-name">Hytteost (200g)</div><div class="text-xs muted">P: 22g · K: 6g · F: 4g</div></div><div class="meal-kcal">148 kcal</div></div>
+      <div class="meal-row"><div><div class="meal-name">Mandler (30g)</div><div class="text-xs muted">P: 6g · K: 4g · F: 15g</div></div><div class="meal-kcal">174 kcal</div></div>
+      <div class="meal-row"><div><div class="meal-name">Mælk (3dl)</div><div class="text-xs muted">P: 10g · K: 14g · F: 5g</div></div><div class="meal-kcal">151 kcal</div></div>
+    </div>
+  </div>
+  <div class="card" style="border-color:rgba(34,211,238,0.2)">
+    <div class="flex items-center gap-8 mb-12"><span class="ai-dot"></span><span class="fw-500">AI Kalorieestimering</span><span class="badge badge-cyan">Beta</span></div>
+    <div class="text-sm muted mb-12">Beskriv et måltid, og AI estimerer kalorier og makroer automatisk.</div>
+    <div class="flex gap-8">
+      <input type="text" class="input" id="ai-meal-input" placeholder="fx 'grillet kyllingebryst med pasta og pesto'" style="flex:1">
+      <button class="btn btn-primary" onclick="aiEstimate()">Estimer</button>
+    </div>
+    <div id="ai-estimate-result" class="mt-12" style="display:none"></div>
+  </div>
+</div>
+
+<!-- PROGRAMS -->
+<div class="view" id="view-programs">
+  <div class="view-header"><div class="view-title">Programmer</div><button class="btn btn-primary">+ Nyt program</button></div>
+  <div class="grid-2 mb-16">
+    <div class="card" style="border-color:rgba(34,211,238,0.3);cursor:pointer">
+      <div class="flex justify-between items-center mb-12"><div style="font-size:16px;font-weight:600">Push/Pull/Legs</div><span class="badge badge-cyan">Aktiv</span></div>
+      <div class="text-sm muted mb-12">6 dage/uge · Hypertrofi focus</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px">
+        <span class="quick-chip active">Push A</span><span class="quick-chip active">Pull A</span><span class="quick-chip active">Legs A</span>
+        <span class="quick-chip">Push B</span><span class="quick-chip">Pull B</span><span class="quick-chip">Legs B</span>
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="showView('workout')">▶ Start Pull B i dag</button>
+    </div>
+    <div class="card" style="cursor:pointer">
+      <div class="flex justify-between items-center mb-12"><div style="font-size:16px;font-weight:600">Marathon prep</div><span class="badge badge-green">Løb</span></div>
+      <div class="text-sm muted mb-12">4 dage/uge · Copenhagen Marathon</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px">
+        <span class="quick-chip">Easy run</span><span class="quick-chip">Tempo</span><span class="quick-chip">Long run</span><span class="quick-chip">Intervals</span>
+      </div>
+      <button class="btn btn-ghost" style="width:100%">Vælg program</button>
+    </div>
+  </div>
+  <div class="section-title">Templates</div>
+  <div class="grid-3">
+    <div class="card-sm" style="cursor:pointer"><div class="fw-500 mb-8">Push/Pull/Legs</div><div class="text-xs muted">Klassisk split, 3-6 dage/uge</div></div>
+    <div class="card-sm" style="cursor:pointer"><div class="fw-500 mb-8">Upper/Lower</div><div class="text-xs muted">4 dage/uge, begynder-mellemøvet</div></div>
+    <div class="card-sm" style="cursor:pointer"><div class="fw-500 mb-8">Full Body 3x</div><div class="text-xs muted">3 dage/uge, effektiv styrke</div></div>
+    <div class="card-sm" style="cursor:pointer"><div class="fw-500 mb-8">Hybrid (Løb + Styrke)</div><div class="text-xs muted">Perfekt til Ironman / Marathon</div></div>
+    <div class="card-sm" style="cursor:pointer"><div class="fw-500 mb-8">NSuns 5/3/1</div><div class="text-xs muted">Styrkeprogram med progression</div></div>
+    <div class="card-sm" style="cursor:pointer;border-style:dashed"><div class="fw-500 mb-8 muted">+ Byg fra bunden</div><div class="text-xs muted">Drag-and-drop builder</div></div>
+  </div>
+</div>
+
+<!-- PLANNER -->
+<div class="view" id="view-planner">
+  <div class="view-header">
+    <div class="view-title">Ugeplan</div>
+    <div class="flex gap-8">
+      <button class="btn btn-ghost">← Forrige uge</button>
+      <button class="btn btn-ghost">Næste uge →</button>
+      <button class="btn btn-primary" onclick="aiPlanWeek()">✦ AI Planlæg</button>
+    </div>
+  </div>
+  <div class="card mb-16"><div class="week-grid" id="week-grid"></div></div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="section-title">Ugelig belastning</div>
+      <div class="flex justify-between text-sm mb-8"><span class="muted">Mandag</span><span class="green">Pull A — Lav</span></div>
+      <div class="flex justify-between text-sm mb-8"><span class="muted">Tirsdag</span><span class="muted">— Rest</span></div>
+      <div class="flex justify-between text-sm mb-8"><span class="muted">Onsdag</span><span class="amber">Push A + 8km løb — Høj</span></div>
+      <div class="flex justify-between text-sm mb-8"><span class="muted">Torsdag</span><span class="accent">Planlagt: Legs A</span></div>
+      <div class="flex justify-between text-sm mb-8"><span class="muted">Fredag</span><span class="muted">— Fri</span></div>
+      <div class="flex justify-between text-sm mb-8"><span class="muted">Lørdag</span><span class="green">Long run (18km) — Moderat</span></div>
+      <div class="flex justify-between text-sm"><span class="muted">Søndag</span><span class="muted">— Rest</span></div>
+    </div>
+    <div class="card">
+      <div class="section-title">AI anbefaling til uge</div>
+      <div class="chat-bubble" style="max-width:100%;margin-bottom:12px">
+        <div class="flex items-center gap-8 mb-8"><span class="ai-dot"></span><span class="fw-500">AI Coach</span></div>
+        Din uge ser god ud. Legs A torsdag er optimal — 2 dages restitution efter Push A. Undgå tungt løb fredag. Long run lørdag er perfekt timing.
+      </div>
+      <div class="flex gap-8"><button class="btn btn-ghost" style="flex:1">Juster</button><button class="btn btn-primary" style="flex:1">Anvend plan</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="view" id="view-stats">
+  <div class="view-header">
+    <div class="view-title">Statistik & PRs</div>
+    <div class="toggle-row" style="width:240px">
+      <div class="toggle-opt active" onclick="toggleStat(this)">Styrke</div>
+      <div class="toggle-opt" onclick="toggleStat(this)">Cardio</div>
+      <div class="toggle-opt" onclick="toggleStat(this)">Krop</div>
+    </div>
+  </div>
+  <div class="grid-4 mb-16">
+    <div class="card"><div class="stat-label">Bænkpres PR</div><div class="stat-val amber">95 kg</div><div class="stat-sub">+5kg siden januar</div></div>
+    <div class="card"><div class="stat-label">Squat PR</div><div class="stat-val amber">130 kg</div><div class="stat-sub">+10kg siden januar</div></div>
+    <div class="card"><div class="stat-label">Dødløft PR</div><div class="stat-val amber">160 kg</div><div class="stat-sub">+15kg siden januar</div></div>
+    <div class="card"><div class="stat-label">Overhead PR</div><div class="stat-val amber">65 kg</div><div class="stat-sub">Ny PR i dag! 🎉</div></div>
+  </div>
+  <div class="card mb-16">
+    <div class="flex justify-between items-center mb-16">
+      <div class="section-title" style="margin:0">Styrkeprogression — Bænkpres</div>
+      <div class="flex gap-8">
+        <button class="btn btn-ghost" style="font-size:12px;padding:5px 10px">4 uger</button>
+        <button class="btn btn-ghost" style="font-size:12px;padding:5px 10px;background:var(--bg4)">3 mdr</button>
+        <button class="btn btn-ghost" style="font-size:12px;padding:5px 10px">1 år</button>
+      </div>
+    </div>
+    <div id="bench-chart" style="height:120px;display:flex;align-items:flex-end;gap:3px;margin-bottom:8px"></div>
+    <div class="flex justify-between text-xs muted"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span></div>
+  </div>
+  <div class="card">
+    <div class="section-title">PR Milestones</div>
+    <div class="ex-row"><div><div class="ex-name">🏆 Dødløft 160 kg</div><div class="ex-meta">14. april 2026</div></div><span class="badge badge-amber">+15kg fra start</span></div>
+    <div class="ex-row"><div><div class="ex-name">🥇 Squat 130 kg</div><div class="ex-meta">2. april 2026</div></div><span class="badge badge-amber">PR</span></div>
+    <div class="ex-row"><div><div class="ex-name">🏅 Bænkpres 95 kg</div><div class="ex-meta">28. marts 2026</div></div><span class="badge badge-amber">PR</span></div>
+    <div class="ex-row"><div><div class="ex-name">🎽 5km under 20 min</div><div class="ex-meta">15. marts 2026</div></div><span class="badge badge-green">Cardio PR</span></div>
+  </div>
+</div>
+
+<!-- AI COACH -->
+<div class="view" id="view-ai">
+  <div class="view-header">
+    <div><div class="view-title">AI Coach</div><div class="view-sub" style="display:flex;align-items:center;gap:6px"><span class="ai-dot"></span>Online — klar til at hjælpe</div></div>
+  </div>
+  <div class="card mb-16" style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="quick-chip" onclick="aiQuick('Hvad bør jeg træne i dag?')">Hvad bør jeg træne i dag?</button>
+    <button class="quick-chip" onclick="aiQuick('Jeg stagnerer i bænkpres — hvad gør jeg?')">Bænkpres stagnation?</button>
+    <button class="quick-chip" onclick="aiQuick('Lav mig en ugeplan til næste uge')">Lav mig en ugeplan</button>
+    <button class="quick-chip" onclick="aiQuick('Mangler jeg kalorier denne uge?')">Kaloriecheck</button>
+    <button class="quick-chip" onclick="aiQuick('Hvad er min fatigue score i dag?')">Fatigue status</button>
+  </div>
+  <div class="card" style="min-height:400px;display:flex;flex-direction:column">
+    <div class="chat-wrap" id="chat-messages" style="flex:1;overflow-y:auto;max-height:420px;margin-bottom:16px">
+      <div class="chat-msg">
+        <div class="chat-avatar ai">✦</div>
+        <div class="chat-bubble">Hej Mikkel! Jeg er din AI Coach. Baseret på dine data: du er godt restitueret (fatigue 34/100), og du har planlagt Pull B i dag. Dine kalorier er lidt lave — sørg for at nå 2.400 kcal. Vil du have et træningsforslag eller kostjustering?</div>
+      </div>
+    </div>
+    <div class="flex gap-8">
+      <input type="text" class="input" id="chat-input" placeholder="Stil mig et spørgsmål..." style="flex:1" onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="btn btn-primary" onclick="sendChat()">Send</button>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<!-- Quick Log Panel -->
+<div class="quick-panel" id="quick-panel">
+  <div class="flex justify-between items-center mb-16">
+    <div style="font-size:16px;font-weight:600">⚡ Quick Log</div>
+    <button class="btn-icon" onclick="toggleQuickLog()">✕</button>
+  </div>
+  <div class="toggle-row mb-16" style="max-width:320px">
+    <div class="toggle-opt active" onclick="switchQL(this,'training')">Træning</div>
+    <div class="toggle-opt" onclick="switchQL(this,'meal')">Måltid</div>
+    <div class="toggle-opt" onclick="switchQL(this,'weight')">Vægt</div>
+    <div class="toggle-opt" onclick="switchQL(this,'run')">Løb</div>
+  </div>
+  <div id="ql-training" class="ql-panel">
+    <div class="quick-grid">
+      <button class="quick-chip" onclick="qlLog('Push A')">▶ Push A</button>
+      <button class="quick-chip" onclick="qlLog('Pull B')">▶ Pull B</button>
+      <button class="quick-chip" onclick="qlLog('Legs A')">▶ Legs A</button>
+      <button class="quick-chip" onclick="qlLog('Gentag sidste')">↺ Gentag sidste</button>
+    </div>
+  </div>
+  <div id="ql-meal" class="ql-panel" style="display:none">
+    <div class="quick-grid">
+      <button class="quick-chip" onclick="qlLog('Havregrød 380kcal')">Havregrød</button>
+      <button class="quick-chip" onclick="qlLog('Proteinshake 142kcal')">Proteinshake</button>
+      <button class="quick-chip" onclick="qlLog('Kylling+ris 590kcal')">Kylling+ris</button>
+      <button class="quick-chip" onclick="qlLog('Banan 98kcal')">Banan</button>
+      <button class="quick-chip" onclick="qlLog('Hytteost 148kcal')">Hytteost</button>
+      <button class="quick-chip" onclick="qlLog('Proteinbar 190kcal')">Proteinbar</button>
+    </div>
+  </div>
+  <div id="ql-weight" class="ql-panel" style="display:none">
+    <div class="flex items-center gap-12">
+      <button class="btn-icon lg" onclick="adjustBodyWeight(-0.1)">−</button>
+      <div style="font-size:28px;font-weight:600;font-family:'DM Mono'" id="bw-display">83,2 kg</div>
+      <button class="btn-icon lg" onclick="adjustBodyWeight(0.1)">+</button>
+      <button class="btn btn-primary" onclick="qlLog('Vægt logget')">Log</button>
+    </div>
+  </div>
+  <div id="ql-run" class="ql-panel" style="display:none">
+    <div class="flex gap-12 items-center">
+      <div>
+        <div class="text-xs muted mb-8">Distance</div>
+        <div class="flex gap-8">
+          <button class="btn btn-ghost" onclick="this.style.background='var(--bg4)'">5 km</button>
+          <button class="btn btn-ghost">10 km</button>
+          <button class="btn btn-ghost">Anden</button>
+        </div>
+      </div>
+      <div>
+        <div class="text-xs muted mb-8">Intensitet</div>
+        <div class="flex gap-8">
+          <button class="btn btn-ghost">Let</button>
+          <button class="btn btn-ghost">Moderat</button>
+          <button class="btn btn-ghost">Hård</button>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="qlLog('Løb logget')" style="align-self:flex-end">Log</button>
+    </div>
+  </div>
+  <div id="ql-toast" class="mt-12" style="display:none;color:var(--green);font-size:14px;font-weight:500">✓ Logget!</div>
+</div>
+
+<script>
+  let currentSets = [{reps:5,weight:140,done:false},{reps:5,weight:140,done:false},{reps:5,weight:140,done:false},{reps:5,weight:140,done:false}];
+  let bodyWeight = 83.2;
+  let chatHistory = [];
+  let timerInterval, timerSec = 0;
+  let restSec = 150, restInterval;
+  const exercises = ['Dødløft','Seated Row','Pullups','Face Pulls','Bicep Curl'];
+  let exIdx = 0;
+
+  function showView(name) {
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+    document.getElementById('view-'+name).classList.add('active');
+    document.getElementById('nav-'+name).classList.add('active');
+    if(name==='workout') startTimer();
+  }
+
+  function startTimer() {
+    if(timerInterval) return;
+    timerInterval = setInterval(()=>{
+      timerSec++;
+      const m=Math.floor(timerSec/60), s=timerSec%60;
+      const el=document.getElementById('timer');
+      if(el) el.textContent=`00:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    },1000);
+  }
+
+  function renderSets() {
+    const c=document.getElementById('sets-container');
+    if(!c) return;
+    c.innerHTML=currentSets.map((s,i)=>`
+      <div class="set-row">
+        <span class="set-num">${i+1}</span>
+        <input class="set-input" type="number" value="${s.weight}" onchange="currentSets[${i}].weight=+this.value;updateVolume()" step="2.5">
+        <input class="set-input" type="number" value="${s.reps}" onchange="currentSets[${i}].reps=+this.value;updateVolume()">
+        <input class="set-input" type="number" value="${8-i}" placeholder="RPE" style="opacity:0.6">
+        <button class="check-btn${s.done?' done':''}" onclick="toggleSet(${i})">${s.done?'✓':'○'}</button>
+      </div>`).join('');
+    updateVolume();
+  }
+
+  function toggleSet(i) { currentSets[i].done=!currentSets[i].done; renderSets(); }
+  function addSet() { const l=currentSets[currentSets.length-1]; currentSets.push({reps:l.reps,weight:l.weight,done:false}); renderSets(); }
+  function adjustWeight(d) { currentSets=currentSets.map(s=>({...s,weight:Math.max(0,+(s.weight+d).toFixed(1))})); renderSets(); }
+  function adjustReps(d) { currentSets=currentSets.map(s=>({...s,reps:Math.max(1,s.reps+d)})); renderSets(); }
+  function updateVolume() { const v=currentSets.reduce((a,s)=>a+s.weight*s.reps,0); const el=document.getElementById('total-vol'); if(el) el.textContent=v.toLocaleString('da-DK')+' kg'; }
+
+  function setRest(s) { restSec=s; updateRestDisplay(); }
+  function updateRestDisplay() { const el=document.getElementById('rest-timer'); if(el) el.textContent=`${Math.floor(restSec/60)}:${String(restSec%60).padStart(2,'0')}`; }
+  function startRest() {
+    if(restInterval){clearInterval(restInterval);restInterval=null;updateRestDisplay();return;}
+    let s=restSec;
+    restInterval=setInterval(()=>{
+      s--;
+      const el=document.getElementById('rest-timer');
+      if(el) el.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+      if(s<=0){clearInterval(restInterval);restInterval=null;updateRestDisplay();}
+    },1000);
+  }
+
+  function nextExercise() {
+    exIdx=(exIdx+1)%exercises.length;
+    const el=document.getElementById('ex-title');
+    if(el){el.textContent=exercises[exIdx];el.classList.add('fade-up');setTimeout(()=>el.classList.remove('fade-up'),300);}
+  }
+  function prevExercise() { exIdx=(exIdx-1+exercises.length)%exercises.length; const el=document.getElementById('ex-title'); if(el) el.textContent=exercises[exIdx]; }
+
+  function renderWeek() {
+    const days=['Man','Tir','Ons','Tor','Fre','Lør','Søn'];
+    const dates=[28,29,30,1,2,3,4];
+    const workouts=['Pull A','','Push A + Løb','Legs A (plan)','','Long run',''];
+    const types=['strength','','both','plan','','run',''];
+    const grid=document.getElementById('week-grid');
+    if(!grid)return;
+    grid.innerHTML=days.map((d,i)=>`
+      <div class="day-cell ${dates[i]===30?'today-cell':''} ${workouts[i]?'has-workout':''}">
+        <div class="day-label">${d}</div>
+        <div class="day-num">${dates[i]}</div>
+        ${workouts[i]?`<div class="day-dot ${types[i]==='run'?'run':types[i]==='plan'?'rest':''}"></div>`:''}
+        <div style="font-size:9px;color:var(--text3);text-align:center;line-height:1.3">${workouts[i]}</div>
+      </div>`).join('');
+  }
+
+  function renderVolChart() {
+    const vols=[8200,0,12400,0,9800,14200,6240];
+    const days=['Man','Tir','Ons','Tor','Fre','Lør','Søn'];
+    const max=Math.max(...vols);
+    const chart=document.getElementById('vol-chart');
+    const labels=document.getElementById('vol-labels');
+    if(!chart)return;
+    chart.innerHTML=vols.map((v,i)=>`<div class="bar${v>0?(i===6?' today':' filled'):''}" style="height:${Math.max(v/max*100,v>0?8:4)}%;flex:1;" title="${v?v.toLocaleString('da-DK')+' kg':'Rest'}"></div>`).join('');
+    if(labels) labels.innerHTML=days.map(d=>`<div style="flex:1;text-align:center;font-size:10px;color:var(--text3)">${d}</div>`).join('');
+  }
+
+  function renderBenchChart() {
+    const data=[72.5,75,77.5,80,82.5,85,87.5,87.5,90,90,92.5,95];
+    const el=document.getElementById('bench-chart');
+    if(!el)return;
+    const max=Math.max(...data);
+    el.innerHTML=data.map((v,i)=>`<div style="flex:1;background:${i===data.length-1?'var(--amber)':'var(--accent)'};opacity:${i===data.length-1?1:0.5};border-radius:3px 3px 0 0;height:${(v/max*100)}%;transition:height 0.4s ease;" title="${v}kg"></div>`).join('');
+  }
+
+  function toggleQuickLog() { document.getElementById('quick-panel').classList.toggle('open'); }
+  function switchQL(el,panel) {
+    document.querySelectorAll('.toggle-opt').forEach(o=>o.classList.remove('active'));
+    el.classList.add('active');
+    document.querySelectorAll('.ql-panel').forEach(p=>p.style.display='none');
+    document.getElementById('ql-'+panel).style.display='block';
+  }
+  function qlLog(msg) {
+    const t=document.getElementById('ql-toast');
+    t.style.display='block';
+    t.textContent='✓ '+msg+' logget!';
+    setTimeout(()=>{t.style.display='none';},2000);
+  }
+  function adjustBodyWeight(d) { bodyWeight=Math.round((bodyWeight+d)*10)/10; const el=document.getElementById('bw-display'); if(el) el.textContent=bodyWeight.toFixed(1).replace('.',',')+' kg'; }
+
+  async function sendChat() {
+    const input=document.getElementById('chat-input');
+    const msg=input.value.trim();
+    if(!msg)return;
+    input.value='';
+    appendMsg('user',msg);
+    const loader=appendMsg('ai','<span class="spinner"></span>',true);
+    try {
+      const ctx=`Du er en professionel fitness coach AI. Brugeren hedder Mikkel. Hans data: Fatigue score 34/100 (Klar), Kalorier i dag: 1847/2400 kcal, Seneste træning: Push A (i går) med PR i bænkpres (95kg), Streak: 12 dage, Kropsvægt: 83,2 kg. Program: Push/Pull/Legs. Planlagt i dag: Pull B. Tal dansk, vær konkret og handlingsorienteret. Max 3-4 sætninger.`;
+      const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:ctx,messages:[...chatHistory,{role:'user',content:msg}]})});
+      const data=await res.json();
+      const reply=data.content?.map(c=>c.text||'').join('')||'Beklager, kunne ikke hente svar.';
+      chatHistory.push({role:'user',content:msg},{role:'assistant',content:reply});
+      loader.querySelector('.chat-bubble').innerHTML=reply;
+    } catch(e) {
+      loader.querySelector('.chat-bubble').textContent='Netværksfejl — tjek din forbindelse.';
+    }
+  }
+
+  function appendMsg(role,content,isLoader=false) {
+    const c=document.getElementById('chat-messages');
+    const div=document.createElement('div');
+    div.className='chat-msg'+(role==='user'?' user':'');
+    div.innerHTML=`<div class="chat-avatar ${role==='user'?'you':'ai'}">${role==='user'?'M':'✦'}</div><div class="chat-bubble">${content}</div>`;
+    c.appendChild(div);
+    c.scrollTop=c.scrollHeight;
+    return div;
+  }
+
+  function aiQuick(msg) { document.getElementById('chat-input').value=msg; sendChat(); }
+
+  async function aiEstimate() {
+    const inp=document.getElementById('ai-meal-input').value.trim();
+    if(!inp)return;
+    const res=document.getElementById('ai-estimate-result');
+    res.style.display='block';
+    res.innerHTML='<span class="spinner"></span> Estimerer...';
+    try {
+      const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:'Du er en ernæringsekspert. Returner KUN JSON: {"kcal":tal,"protein":tal,"kulhydrat":tal,"fedt":tal,"note":"kort note"} — ingen markdown, ingen forklaring.',messages:[{role:'user',content:'Estimer næring for: '+inp}]})});
+      const data=await r.json();
+      const text=data.content?.map(c=>c.text||'').join('')||'{}';
+      const parsed=JSON.parse(text.replace(/```json|```/g,'').trim());
+      res.innerHTML=`<div class="card-sm" style="margin-top:8px"><div class="flex gap-16 items-center"><div><div class="stat-label">Kalorier</div><div style="font-size:20px;font-weight:600;color:var(--accent)">${parsed.kcal}</div></div><div><div class="stat-label">Protein</div><div class="fw-500 green">${parsed.protein}g</div></div><div><div class="stat-label">Kulhydrat</div><div class="fw-500">${parsed.kulhydrat}g</div></div><div><div class="stat-label">Fedt</div><div class="fw-500">${parsed.fedt}g</div></div><button class="btn btn-primary" onclick="qlLog('Måltid tilføjet')">+ Tilføj</button></div>${parsed.note?`<div class="text-xs muted mt-8">${parsed.note}</div>`:''}</div>`;
+    } catch(e) {
+      res.innerHTML='<span class="text-sm red">Kunne ikke estimere — prøv igen.</span>';
+    }
+  }
+
+  function aiPlanWeek() { const btn=document.querySelector('[onclick="aiPlanWeek()"]'); btn.textContent='✦ Planlægger...'; btn.disabled=true; setTimeout(()=>{btn.textContent='✦ AI Planlæg';btn.disabled=false;},2000); }
+  function addExercise() { alert('Øvelsesbibliotek åbner her — søg og tilføj øvelse til din træning'); }
+  function finishWorkout() { if(confirm('Afslut træning og gem resultat?')){clearInterval(timerInterval);timerInterval=null;timerSec=0;showView('dashboard');} }
+  function openCalorieLog() { toggleQuickLog(); document.querySelectorAll('.toggle-opt')[1].click(); }
+  function quickAddMeal(m) { qlLog('Åbner '+m+' log'); }
+  function toggleStat(el) { document.querySelectorAll('#view-stats .toggle-opt').forEach(o=>o.classList.remove('active')); el.classList.add('active'); }
+
+  // Init
+  renderSets();
+  renderWeek();
+  renderVolChart();
+  renderBenchChart();
+</script>
+</body>
+</html>
